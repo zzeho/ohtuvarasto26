@@ -49,11 +49,24 @@ def create_warehouse():
 
     warehouses.append(
         {
-            "id": len(warehouses) + 1,
+            "id": max((item["id"] for item in warehouses), default=0) + 1,
             "name": name,
             "inventory": Varasto(capacity),
         }
     )
+    return redirect(url_for("index"))
+
+
+@app.post("/warehouses/<int:warehouse_id>/delete")
+def delete_warehouse(warehouse_id):
+    """Delete the selected warehouse."""
+    warehouse = next(
+        (item for item in warehouses if item["id"] == warehouse_id), None
+    )
+    if warehouse is None:
+        abort(404)
+
+    warehouses.remove(warehouse)
     return redirect(url_for("index"))
 
 

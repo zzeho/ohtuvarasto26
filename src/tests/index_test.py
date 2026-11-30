@@ -47,6 +47,26 @@ class TestWarehouseInterface(unittest.TestCase):
         self.client.post("/warehouses/1/take", data={"amount": "15"})
         self.assertEqual(warehouses[0]["inventory"].saldo, 0)
 
+    def test_delete_warehouse_and_create_another(self):
+        """Remove a warehouse and keep IDs unique after subsequent creation."""
+        self.client.post("/warehouses", data={"name": "Food", "capacity": "10"})
+        self.client.post("/warehouses", data={"name": "Tools", "capacity": "5"})
+
+        response = self.client.post("/warehouses/1/delete")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual([item["name"] for item in warehouses], ["Tools"])
+        self.assertNotIn(b"Food", self.client.get("/").data)
+        self.assertIn(b"Tools", self.client.get("/").data)
+
+        self.client.post("/warehouses", data={"name": "Books", "capacity": "3"})
+        self.assertEqual([item["id"] for item in warehouses], [2, 3])
+
+    def test_delete_unknown_warehouse_returns_not_found(self):
+        """Return 404 when the requested warehouse does not exist."""
+        response = self.client.post("/warehouses/1/delete")
+        self.assertEqual(response.status_code, 404)
+
     def test_invalid_input_is_rejected(self):
         """Reject invalid capacities and stock quantities."""
         response = self.client.post(
