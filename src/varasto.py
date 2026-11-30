@@ -1,4 +1,9 @@
+"""Warehouse inventory implementation."""
+
+
 class Varasto:
+    """Track stock and capacity for a single warehouse."""
+
     def __init__(self, tilavuus, alku_saldo = 0):
         if tilavuus > 0.0:
             self.tilavuus = tilavuus
@@ -16,11 +21,13 @@ class Varasto:
             # täyteen ja ylimäärä hukkaan!
             self.saldo = tilavuus
 
-    # huom: ominaisuus voidaan myös laskea. Ei tarvita erillistä kenttää viela_tilaa tms.
+    # Ominaisuus voidaan myös laskea; erillistä kenttää ei tarvita.
     def paljonko_mahtuu(self):
+        """Return the remaining capacity."""
         return self.tilavuus - self.saldo
 
     def lisaa_varastoon(self, maara):
+        """Add stock without exceeding the warehouse capacity."""
         if maara < 0:
             return
         if maara <= self.paljonko_mahtuu():
@@ -29,6 +36,7 @@ class Varasto:
             self.saldo = self.tilavuus
 
     def ota_varastosta(self, maara):
+        """Remove stock and return the amount actually removed."""
         if maara < 0:
             return 0.0
         if maara > self.saldo:
