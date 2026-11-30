@@ -1,58 +1,83 @@
+"""Flask interface for managing warehouse inventory."""
+
+import math
+
+from flask import Flask, abort, redirect, render_template, request, url_for
+
 from varasto import Varasto
 
+app = Flask(__name__)
+warehouses = []
 
-def main():
-    mehua = Varasto(100.0)
-    olutta = Varasto(100.0, 20.2)
 
-    print("Luonnin jälkeen:")
-    print(f"Mehuvarasto: {mehua}")
-    print(f"Olutvarasto: {olutta}")
+def _positive_number(value):
+    """Return a finite positive number, or None for invalid input."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
 
-    print("Olut getterit:")
-    print(f"saldo = {olutta.saldo}")
-    print(f"tilavuus = {olutta.tilavuus}")
-    print(f"paljonko_mahtuu = {olutta.paljonko_mahtuu()}")
+    if not math.isfinite(number) or number <= 0:
+        return None
+    return number
 
-    print("Mehu setterit:")
-    print("Lisätään 50.7")
-    mehua.lisaa_varastoon(50.7)
-    print(f"Mehuvarasto: {mehua}")
-    print("Otetaan 3.14")
-    mehua.ota_varastosta(3.14)
-    print(f"Mehuvarasto: {mehua}")
 
-    print("Virhetilanteita:")
-    print("Varasto(-100.0);")
-    huono = Varasto(-100.0)
-    print(huono)
+def _render_index(error=None, status=200):
+    """Render the warehouse overview with an optional form error."""
+    return (
+        render_template("index.html", warehouses=warehouses, error=error),
+        status,
+    )
 
-    print("Varasto(100.0, -50.7)")
-    huono = Varasto(100.0, -50.7)
-    print(huono)
 
-    print(f"Olutvarasto: {olutta}")
-    print("olutta.lisaa_varastoon(1000.0)")
-    olutta.lisaa_varastoon(1000.0)
-    print(f"Olutvarasto: {olutta}")
+@app.get("/")
+def index():
+    """Display all warehouses."""
+    return _render_index()
 
-    print(f"Mehuvarasto: {mehua}")
-    print("mehua.lisaa_varastoon(-666.0)")
-    mehua.lisaa_varastoon(-666.0)
-    print(f"Mehuvarasto: {mehua}")
 
-    print(f"Olutvarasto: {olutta}")
-    print("olutta.ota_varastosta(1000.0)")
-    saatiin = olutta.ota_varastosta(1000.0)
-    print(f"saatiin {saatiin}")
-    print(f"Olutvarasto: {olutta}")
+@app.post("/warehouses")
+def create_warehouse():
+    """Create a warehouse from the submitted name and capacity."""
+    name = request.form.get("name", "").strip()
+    capacity = _positive_number(request.form.get("capacity"))
 
-    print(f"Mehuvarasto: {mehua}")
-    print("mehua.otaVarastosta(-32.9)")
-    saatiin = mehua.ota_varastosta(-32.9)
-    print(f"saatiin {saatiin}")
-    print(f"Mehuvarasto: {mehua}")
+    if not name or capacity is None:
+        return _render_index(
+            "Enter a warehouse name and a positive capacity.", 400
+        )
+
+    warehouses.append(
+        {
+            "id": len(warehouses) + 1,
+            "name": name,
+            "inventory": Varasto(capacity),
+        }
+    )
+    return redirect(url_for("index"))
+
+
+@app.post("/warehouses/<int:warehouse_id>/<action>")
+def update_stock(warehouse_id, action):
+    """Add items to or take items from a warehouse."""
+    warehouse = next(
+        (item for item in warehouses if item["id"] == warehouse_id), None
+    )
+    if warehouse is None:
+        abort(404)
+    if action not in ("add", "take"):
+        abort(404)
+
+    amount = _positive_number(request.form.get("amount"))
+    if amount is None:
+        return _render_index("Enter an amount greater than zero.", 400)
+
+    if action == "add":
+        warehouse["inventory"].lisaa_varastoon(amount)
+    else:
+        warehouse["inventory"].ota_varastosta(amount)
+    return redirect(url_for("index"))
 
 
 if __name__ == "__main__":
-    main()
+    app.run()
