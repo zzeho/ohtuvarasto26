@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Warehouse inventory</title>
+  </head>
+  <body>
+    <main>
+      <h1>Warehouse inventory</h1>
+
+      {% if error %}
+        <p role="alert">{{ error }}</p>
+      {% endif %}
+
+      <section aria-labelledby="create-heading">
+        <h2 id="create-heading">Create a warehouse</h2>
+        <form action="{{ url_for('create_warehouse') }}" method="post">
+          <label for="name">Name</label>
+          <input id="name" name="name" required>
+          <label for="capacity">Capacity</label>
+          <input id="capacity" name="capacity" type="number" min="0" step="any" required>
+          <button type="submit">Create warehouse</button>
+        </form>
+      </section>
+
+      <section aria-labelledby="warehouses-heading">
+        <h2 id="warehouses-heading">Warehouses</h2>
+        {% if warehouses %}
+          {% for warehouse in warehouses %}
+            <article>
+              <h3>{{ warehouse.name }}</h3>
+              <p>Stock: {{ warehouse.inventory.saldo }} / {{ warehouse.inventory.tilavuus }}</p>
+              <form action="{{ url_for('update_stock', warehouse_id=warehouse.id, action='add') }}" method="post">
+                <label for="add-{{ warehouse.id }}">Amount to add</label>
+                <input id="add-{{ warehouse.id }}" name="amount" type="number" min="0" step="any" required>
+                <button type="submit">Add items</button>
+              </form>
+              <form action="{{ url_for('update_stock', warehouse_id=warehouse.id, action='take') }}" method="post">
+                <label for="take-{{ warehouse.id }}">Amount to take</label>
+                <input id="take-{{ warehouse.id }}" name="amount" type="number" min="0" step="any" required>
+                <button type="submit">Take items</button>
+              </form>
+              <form action="{{ url_for('delete_warehouse', warehouse_id=warehouse.id) }}" method="post">
+                <button type="submit">Delete warehouse</button>
+              </form>
+            </article>
+          {% endfor %}
+        {% else %}
+          <p>No warehouses created yet.</p>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>
